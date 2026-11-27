@@ -1,0 +1,3 @@
+# Schema recommendation: adding region
+
+I would pick the hybrid option, a regions table for the names and sub-regions, plus a short region_code on each row in plays. In Report A, the query only got fast when the index matched what plays was filtered by, and this new card filters plays by region, so I want region to be on plays directly. If region was only on listeners, the report would have to join millions of plays to listeners every time, and that's slow. The downside is that plays gets a new row for every play, so every insert writes a little more data and updates one more index, and the table gets bigger. Since the code is short, I think that's fine, and the long names stay in the small regions table so they're not repeated millions of times.

@@ -1,0 +1,21 @@
+-- Bonus Report C: "Your Recent Listening" (BEFORE the fix)
+-- Indexes on plays: plays_pkey, idx_plays_played_at_covering, idx_plays_user_played (user_id, played_at)
+-- EXPLAIN (ANALYZE, BUFFERS), second run
+
+Limit  (cost=0.59..139.86 rows=50 width=154) (actual time=0.059..0.218 rows=50 loops=1)
+  Buffers: shared hit=93
+  ->  Nested Loop  (cost=0.59..57109.77 rows=20502 width=154) (actual time=0.058..0.210 rows=50 loops=1)
+        Buffers: shared hit=93
+        ->  Index Scan Backward using idx_plays_user_played on plays p  (cost=0.43..56593.27 rows=20502 width=12) (actual time=0.043..0.108 rows=50 loops=1)
+              Index Cond: (user_id = 1)
+              Buffers: shared hit=53
+        ->  Memoize  (cost=0.16..0.18 rows=1 width=150) (actual time=0.001..0.001 rows=1 loops=50)
+              Cache Key: p.track_id
+              Cache Mode: logical
+              Hits: 30  Misses: 20  Evictions: 0  Overflows: 0  Memory Usage: 3kB
+              Buffers: shared hit=40
+              ->  Index Scan using songs_pkey on songs s  (cost=0.15..0.17 rows=1 width=150) (actual time=0.002..0.002 rows=1 loops=20)
+                    Index Cond: (song_id = p.track_id)
+                    Buffers: shared hit=40
+Planning Time: 0.217 ms
+Execution Time: 0.263 ms

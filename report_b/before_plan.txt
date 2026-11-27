@@ -1,0 +1,43 @@
+-- Report B: "Top Listeners This Month" (BEFORE the fix)
+-- Indexes on plays: plays_pkey, idx_plays_played_at (played_at), idx_plays_user_played (user_id, played_at)
+-- WHERE DATE(p.played_at) BETWEEN '2025-12-01' AND '2025-12-31'
+-- EXPLAIN (ANALYZE, BUFFERS), second run
+
+Limit  (cost=52294.01..52294.06 rows=20 width=50) (actual time=119.513..120.158 rows=20 loops=1)
+  Buffers: shared hit=16854 read=6734
+  ->  Sort  (cost=52294.01..52331.51 rows=15001 width=50) (actual time=119.511..120.156 rows=20 loops=1)
+        Sort Key: (round(((sum(p.play_duration_seconds))::numeric / 60.0), 1)) DESC NULLS LAST, a.account_id
+        Sort Method: top-N heapsort  Memory: 26kB
+        Buffers: shared hit=16854 read=6734
+        ->  Finalize GroupAggregate  (cost=50017.63..51894.84 rows=15001 width=50) (actual time=99.715..117.297 rows=41767 loops=1)
+              Group Key: a.account_id
+              Buffers: shared hit=16854 read=6734
+              ->  Gather Merge  (cost=50017.63..51569.82 rows=12500 width=26) (actual time=99.699..108.582 rows=73519 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=16854 read=6734
+                    ->  Partial GroupAggregate  (cost=49017.61..49126.99 rows=6250 width=26) (actual time=95.302..99.900 rows=24506 loops=3)
+                          Group Key: a.account_id
+                          Buffers: shared hit=16854 read=6734
+                          ->  Sort  (cost=49017.61..49033.24 rows=6250 width=22) (actual time=95.252..96.475 rows=40977 loops=3)
+                                Sort Key: a.account_id
+                                Sort Method: quicksort  Memory: 3758kB
+                                Buffers: shared hit=16854 read=6734
+                                Worker 0:  Sort Method: quicksort  Memory: 3639kB
+                                Worker 1:  Sort Method: quicksort  Memory: 3634kB
+                                ->  Hash Join  (cost=1632.27..48623.56 rows=6250 width=22) (actual time=19.769..89.689 rows=40977 loops=3)
+                                      Hash Cond: (p.user_id = a.account_id)
+                                      Buffers: shared hit=16782 read=6734
+                                      ->  Parallel Seq Scan on plays p  (cost=0.00..46974.88 rows=6250 width=8) (actual time=0.175..59.725 rows=40977 loops=3)
+                                            Filter: ((date(played_at) >= '2025-12-01'::date) AND (date(played_at) <= '2025-12-31'::date))
+                                            Rows Removed by Filter: 959099
+                                            Buffers: shared hit=15239 read=6734
+                                      ->  Hash  (cost=1007.12..1007.12 rows=50012 width=18) (actual time=19.466..19.466 rows=50012 loops=3)
+                                            Buckets: 65536  Batches: 1  Memory Usage: 2994kB
+                                            Buffers: shared hit=1521
+                                            ->  Seq Scan on accounts a  (cost=0.00..1007.12 rows=50012 width=18) (actual time=0.055..7.592 rows=50012 loops=3)
+                                                  Buffers: shared hit=1521
+Planning:
+  Buffers: shared hit=16
+Planning Time: 0.368 ms
+Execution Time: 120.445 ms
